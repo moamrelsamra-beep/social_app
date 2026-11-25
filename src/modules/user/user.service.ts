@@ -322,6 +322,7 @@ class UserService {
             message: `Your account is now ${isPrivate ? "private" : "public"}`,
             isPrivate,
             ...(approved ? { pendingRequestsApproved: approved } : {})
+            
         })
     }
 

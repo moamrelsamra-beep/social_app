@@ -52,11 +52,13 @@ class AuthService {
         })
     }
 
-    confirmEmail = async (req: Request, res: Response, next: NextFunction) => {
+        confirmEmail = async (req: Request, res: Response, next: NextFunction) => {
         const { email, otp } = req.body
 
-        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: false, provider: ProviderEnum.system } })
-        if (!user) throw new AppError("Invalid request", 400)
+        // search by email only: accounts saved before the `provider` field existed still work
+        const user = await this._userRepo.findOne({ filter: { email } })
+        if (!user || user.provider !== ProviderEnum.system) throw new AppError("No account found with this email", 404)
+        if (user.isConfirmed) throw new AppError("Email already confirmed, you can login now", 409)
 
         await verifyOtp({ email, purpose: "confirmEmail", otp })
 
@@ -69,7 +71,7 @@ class AuthService {
     resendConfirmationOtp = async (req: Request, res: Response, next: NextFunction) => {
         const { email } = req.body
 
-        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: false, provider: ProviderEnum.system } })
+        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: false, provider: { $ne: ProviderEnum.google } } })
         if (user) {
             await sendOtp({
                 email,
@@ -144,7 +146,7 @@ class AuthService {
     forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
         const { email } = req.body
 
-        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: true, provider: ProviderEnum.system } })
+        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: true, provider: { $ne: ProviderEnum.google } } })
         if (user) {
             await sendOtp({
                 email,
@@ -160,7 +162,7 @@ class AuthService {
     resetPassword = async (req: Request, res: Response, next: NextFunction) => {
         const { email, otp, password } = req.body
 
-        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: true, provider: ProviderEnum.system } })
+        const user = await this._userRepo.findOne({ filter: { email, isConfirmed: true, provider: { $ne: ProviderEnum.google } } })
         if (!user) throw new AppError("Invalid request", 400)
 
         await verifyOtp({ email, purpose: "resetPassword", otp })

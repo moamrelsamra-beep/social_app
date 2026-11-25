@@ -8,6 +8,8 @@ import authRouter from "./modules/auth/auth.controller.js";
 import userRouter from "./modules/user/user.controller.js";
 import connectionDB from "./DB/connectionDB.js";
 import  RedisService  from "./DB/redis.connection.js";
+import "./common/types/request.type"
+import { S3Service } from "./common/service/s3.service.js";
 const app = express();
 const port =PORT;
 const limiter = rateLimit({
@@ -40,6 +42,29 @@ const bootstarp = async () => {
     app.use("/auth", authLimiter, authRouter);
     app.use("/users", userRouter);
 
+    app.delete("/upload", async (req: Request, res: Response, next: NextFunction) => {
+        const { keys } = req.body as { keys: string[] }
+        const data = await new S3Service().deleteFiles(keys)
+
+        res.status(200).json({ data })
+    })
+
+    
+
+    app.get("/upload/*path", async (req: Request, res: Response, next: NextFunction) => {
+        const { path } = req.params as { path: string[] }
+        const Key = path.join("/")
+        const { download } = req.query
+        const result = await new S3Service().getFile(Key)
+        const stream = result.Body as NodeJS.ReadableStream
+        res.setHeader("Content-type", result.ContentType!)
+        res.setHeader("cross-origin-resource-policy", "cross-origin")
+        if (download && download == "true") {
+            res.setHeader("Content-Disposition", `attachment; filename="${path.pop()}"`)
+        }
+    })
+
+
     app.use("{/*demo}",  (req: Request, res: Response, next: NextFunction)=> {
        throw new AppError (`Url: ${req.originalUrl} with method ${req.method} not found`, 404)
        // res.status(404).json({})})
@@ -58,6 +83,6 @@ const bootstarp = async () => {
        
 
     app.listen(port, () => console.log(`Example app is listening on port ${port}`));
-};
+}
 
 export default bootstarp;

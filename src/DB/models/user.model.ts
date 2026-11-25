@@ -17,7 +17,7 @@ export interface IUser {
     profileImage?: string;
     bio?: string;
     isPrivate: boolean;         // false = public profile, true = private profile
-    changeCredentialAt?: Date;  // every token issued before this date is rejecte
+    changeCredentialAt?: Date;  // every token issued before this date is rejected
 }
 
 const userSchema= new mongoose.Schema<IUser>({
@@ -46,30 +46,33 @@ const userSchema= new mongoose.Schema<IUser>({
         }
     }
 })
+
 // Hook middleware
-// userSchema.pre("validate",async function(){
-//     console.log("===Pre Validated===");
-//     console.log(this);
-// })
-// userSchema.pre("save",async function(){
-//     console.log("===Pre Saved===");
-//     console.log(this);
-//     this.password=hashSync(this.password,12);
-// })
-// userSchema.post("save",async function(){
-//     console.log("===Post Saved===");
-//     console.log(this);
-//     await sendEmail({
-//         to:this.email,
-//         subject:"Welcome to our platform",
-//         text:`Hello ${this.fName} ${this.lName},\n\nWelcome to our platform! We're excited to have you on board.`
-//     })
+userSchema.pre("validate",async function(){
+    console.log("===Pre Validated===");
+    console.log(this);
+})
+userSchema.pre("save",async function(){
+    console.log("===Pre Saved===");
+    console.log(this);
+    if (this.password) {
+        this.password=hashSync(this.password,12);
+    }
+})
+userSchema.post("save",async function(){
+    console.log("===Post Saved===");
+    console.log(this);
+    await sendEmail({
+        to:this.email,
+        subject:"Welcome to our platform",
+        text:`Hello ${this.fName} ${this.lName},\n\nWelcome to our platform! We're excited to have you on board.`
+    })
    
-// })
-// userSchema.post("validate",async function(){
-//     console.log("===Post validated===");
-//     console.log(this);
-// })
+})
+userSchema.post("validate",async function(){
+    console.log("===Post validated===");
+    console.log(this);
+})
 userSchema.index({ fName: 1, lName: 1 })
 
 

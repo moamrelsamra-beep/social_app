@@ -9,6 +9,8 @@ const envPath = {
 }
 config({ path: resolve(envPath[NODE_ENV as keyof typeof envPath] ?? ".env") });
 
+
+
 export const  PORT = +process.env.PORT!
 export const MONGO_URI = process.env.DB_URI!
 export const REDIS_URL = process.env.REDIS_URL as string;
