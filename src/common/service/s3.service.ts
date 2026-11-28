@@ -6,6 +6,7 @@ import {
   DeleteObjectsCommand,
   ListObjectsV2Command,
   HeadObjectCommand,
+  
 } from "@aws-sdk/client-s3"
 import { getSignedUrl as presign } from "@aws-sdk/s3-request-presigner"
 import { Upload } from "@aws-sdk/lib-storage"
@@ -139,6 +140,76 @@ async fileExists(Key: string) {
     const url = await presign(this.client, command, { expiresIn })
     return url
   }
+   async createPreSignedUrl({
+        path,
+        ContentType,
+        fileName,
+        expiresIn = 60
+    }: {
+        path: string,
+        ContentType: string,
+        fileName: string,
+        expiresIn?: number
+    }) {
+        const Key = `social_media_app/${path}/${randomUUID()}__${fileName}`
+        const command = new PutObjectCommand({
+            Bucket: AWS_BUCKET_NAME,
+            Key,
+            ContentType
+        })
+        const url = await presign(this.client, command, { expiresIn })
+        return { url, Key }
+    }
 
+    async getPreSignedUrl({
+        Key,
+        expiresIn = 60,
+        download
+    }: {
+        Key: string,
+        expiresIn?: number,
+        download?: string | undefined
+    }) {
+        const command = new GetObjectCommand({
+            Key,
+            Bucket: AWS_BUCKET_NAME,
+            ResponseContentDisposition: download ? `attachment; filename="${Key.split("/").pop()}"` : undefined
+        })
+        const url = await presign(this.client, command, { expiresIn })
+        return url
+    }
+
+   async uploadFiles({
+        files,
+        path,
+        ACL = "private",
+    }: {
+        files: Express.Multer.File[];
+        path: string;
+        ACL?: "private" | "public-read";
+    }): Promise<string[]> {
+        const keys = await Promise.all(
+            files.map(async (file) => {
+                const key = `${path}/${randomUUID()}_${file.originalname}`;
+
+                const upload = new Upload({
+                    client: this.client,
+                    params: {
+                        Bucket: process.env.AWS_BUCKET_NAME as string, // guessed
+                        Key: key,
+                        // memoryStorage بيدّي buffer، و diskStorage بيدّي path
+                        Body: file.buffer ?? createReadStream(file.path),
+                        ContentType: file.mimetype,
+                        ACL,
+                    },
+                });
+
+                await upload.done();
+                return key;
+            })
+        );
+
+        return keys;
+    }
 }
 

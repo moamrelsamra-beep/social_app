@@ -49,7 +49,13 @@ const bootstarp = async () => {
         res.status(200).json({ data })
     })
 
-    
+    app.get("/upload/pre-signed/*path", async (req: Request, res: Response, next: NextFunction) => {
+        const { path } = req.params as { path: string[] }
+        const Key = path.join("/")
+        const { download } = req.query as { download: string }
+        const url = await new S3Service().getPreSignedUrl({ Key, download })  // ...cut off
+        res.status(200).json({ url })
+    })
 
     app.get("/upload/*path", async (req: Request, res: Response, next: NextFunction) => {
         const { path } = req.params as { path: string[] }
@@ -63,6 +69,7 @@ const bootstarp = async () => {
             res.setHeader("Content-Disposition", `attachment; filename="${path.pop()}"`)
         }
     })
+     
 
 
     app.use("{/*demo}",  (req: Request, res: Response, next: NextFunction)=> {
