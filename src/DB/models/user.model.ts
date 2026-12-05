@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import  { GenderEnum, ProviderEnum, RoleEnum } from "../../common/enum/user.enum";
 import { hashSync } from "bcryptjs";
 import sendEmail from "../../common/service/sendEmail.js";
@@ -17,7 +17,8 @@ export interface IUser {
     profileImage?: string;
     bio?: string;
     isPrivate: boolean;         // false = public profile, true = private profile
-    changeCredentialAt?: Date;  // every token issued before this date is rejected
+    changeCredentialAt?: Date;
+    friends: Types.ObjectId[];  // every token issued before this date is rejected
 }
 
 const userSchema= new mongoose.Schema<IUser>({
@@ -33,7 +34,8 @@ const userSchema= new mongoose.Schema<IUser>({
     profileImage:String,
     bio: String,
     isPrivate: {type:Boolean,default:false},
-    changeCredentialAt: Date
+    changeCredentialAt: Date.UTC,
+    friends: [{type:Types.ObjectId,ref:"User"}]
 
 },{
         timestamps:true,

@@ -28,3 +28,6 @@ const PostScheme = new mongoose.Schema<IPost>({
     timestamps: true,
     strictQuery: true
 })
+
+export const PostModel = mongoose.models.Post || mongoose.model<IPost>("Post", PostScheme);
+export default PostModel;

@@ -6,12 +6,14 @@ import {
   DeleteObjectsCommand,
   ListObjectsV2Command,
   HeadObjectCommand,
+  ObjectCannedACL,
   
 } from "@aws-sdk/client-s3"
 import { getSignedUrl as presign } from "@aws-sdk/s3-request-presigner"
 import { Upload } from "@aws-sdk/lib-storage"
 import { randomUUID } from "node:crypto"
 import { createReadStream } from "node:fs"
+import { storeEnum } from "../enum/multer.enum.js"
 
 const AWS_BUCKET_NAME = process.env.AWS_BUCKET_NAME as string
 
@@ -181,12 +183,16 @@ async fileExists(Key: string) {
 
    async uploadFiles({
         files,
-        path,
-        ACL = "private",
+        path= "General",
+        ACL = ObjectCannedACL.private,
+        store_type = storeEnum.memory,
+        isLarge = false
     }: {
         files: Express.Multer.File[];
         path: string;
-        ACL?: "private" | "public-read";
+        ACL?: ObjectCannedACL;
+        store_type?: storeEnum;
+        isLarge?: boolean;
     }): Promise<string[]> {
         const keys = await Promise.all(
             files.map(async (file) => {

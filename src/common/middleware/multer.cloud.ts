@@ -11,7 +11,7 @@ export const multer_cloud=({
     store_type=storeEnum.memory
 }:{
     customTypes?:string[],
-    store_type:storeEnum
+    store_type?:storeEnum
 })=>{
     const storage=store_type === storeEnum.memory ?
     multer.memoryStorage():

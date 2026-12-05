@@ -10,6 +10,8 @@ import connectionDB from "./DB/connectionDB.js";
 import  RedisService  from "./DB/redis.connection.js";
 import "./common/types/request.type"
 import { S3Service } from "./common/service/s3.service.js";
+import { NotificationService } from "./common/service/notifictaion.service.js";
+import { title } from "process";
 const app = express();
 const port =PORT;
 const limiter = rateLimit({
@@ -41,6 +43,22 @@ const bootstarp = async () => {
         
     app.use("/auth", authLimiter, authRouter);
     app.use("/users", userRouter);
+
+
+    app.post("/send-notification", async (req: Request, res: Response, next: NextFunction) => {
+        console.log(req.body)
+        await NotificationService.sendNotification({
+            token: req.body.token,
+            data: {
+            title:"HIIII",
+            body: "HII tany"
+            }
+        })
+        res.status(200).json({ message: "Notification sent" })
+    }
+    )
+    
+
 
     app.delete("/upload", async (req: Request, res: Response, next: NextFunction) => {
         const { keys } = req.body as { keys: string[] }

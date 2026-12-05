@@ -15,11 +15,13 @@ import {
     verifyRefreshToken,
 } from "../../common/service/token.service.js";
 import { GOOGLE_CLIENT_ID } from "../../config/config.service.js";
+import { S3Service } from "../../common/service/s3.service.js";
 
 class AuthService {
 
     private readonly _userRepo = new UserRepository()
     private readonly _googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
+    private readonly s3Service = new S3Service()
 
     // ───────────────────────── 1) Registration & email verification ─────────────────────────
 
@@ -217,7 +219,22 @@ class AuthService {
 
         res.status(200).json({ success: true, message: "Logged in with Google", accessToken, refreshToken, user })
     }
-}
+
+    upload = async (req: Request, res: Response, next: NextFunction) => {
+        const {Name, ContentType} = req.body
+        const  {Key, url} = await  this.s3Service.createPreSignedUrl({
+             ContentType,
+             fileName: Name,
+             path: `${req.user._id}/attachments`,
+        })
+        req.user.profileImage = Key
+        await   req.user.save()
+        return {data: url}
+    }
+            
+            }
+        
+
 
 
 export default new AuthService()

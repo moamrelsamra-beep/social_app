@@ -33,36 +33,24 @@
 import { cert, initializeApp, App } from 'firebase-admin/app';
 import { getMessaging, Messaging } from 'firebase-admin/messaging';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join } from 'node:path';
 
-let fileData = JSON.parse(readFileSync(resolve("./firebase.json"), { encoding: "utf-8" }))
+let fileData = JSON.parse(readFileSync(join(__dirname, "./firebase.json"), { encoding: "utf-8" }))
 
 export class NotificationService {
-  private app: App
+  private client: App
   private messaging: Messaging
 
   constructor() {
-    this.app = initializeApp({
+    this.client = initializeApp({
       credential: cert(fileData)
     })
-    this.messaging = getMessaging(this.app)
+    this.messaging = getMessaging(this.client)
   }
 
-  // ⚠️ الجسم مش ظاهر في الصورة (متقفّل)، دي نسخة مني على نفس نمط sendNotifications
-  async sendNotification({ token, title, body }: { token: string, title: string, body: string }) {
-    const message = {
-      token,
-      notification: {
-        body,
-        title
-      }
-    }
-    try {
-      return await this.messaging.send(message)
-    } catch (e) {
-      console.log(e)
-      return
-    }
+  async sendNotification({ token, data }: { token: string, data: { title: string, body: string } }) {
+    return await getMessaging(this.client).send({ token, data });
+    
   }
 
   async sendNotifications({ tokens, title, body }: { tokens: string[], title: string, body: string }) {

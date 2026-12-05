@@ -17,3 +17,5 @@ export class UserRepository extends DBRepository<IUser> {
 
 
 }
+
+export default new UserRepository()
